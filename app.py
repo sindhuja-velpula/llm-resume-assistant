@@ -39,50 +39,66 @@ job_description = st.text_area(
 )
 
 # -----------------------------------
+# TECHNICAL KEYWORD DICTIONARY
+# -----------------------------------
+
+KEYWORD_PATTERNS = {
+    "Python": [r"\bpython\b"],
+    "SQL": [r"\bsql\b"],
+    "Java": [r"\bjava\b"],
+    "C": [r"\bc\b"],
+    "Embedded C": [r"\bembedded\s+c\b"],
+    "Verilog HDL": [r"\bverilog(?:\s+hdl)?\b"],
+    "VHDL": [r"\bvhdl\b"],
+    "RTL Design": [r"\brtl\s+design\b", r"\brtl\b"],
+    "Digital Logic": [r"\bdigital\s+logic\b"],
+    "FSM": [r"\bfsm\b", r"\bfinite\s+state\s+machine\b"],
+    "FIFO": [r"\bfifo\b"],
+    "Xilinx Vivado": [r"\bxilinx\s+vivado\b", r"\bvivado\b"],
+    "MATLAB": [r"\bmatlab\b"],
+    "Arduino": [r"\barduino\b"],
+    "REST APIs": [r"\brest\s+apis?\b", r"\brestapis?\b"],
+    "Git": [r"\bgit\b"],
+    "GitHub": [r"\bgithub\b"],
+    "Machine Learning": [
+        r"\bmachine\s+learning\b",
+        r"\bml\b"
+    ],
+    "Data Analysis": [
+        r"\bdata\s+analysis\b",
+        r"\bdata\s+analytics\b"
+    ],
+    "Data Preprocessing": [r"\bdata\s+preprocessing\b"],
+    "Pandas": [r"\bpandas\b"],
+    "NumPy": [r"\bnumpy\b"],
+    "Scikit-learn": [
+        r"\bscikit[\s-]?learn\b",
+        r"\bsklearn\b"
+    ],
+    "Problem-solving": [r"\bproblem[-\s]solving\b"]
+}
+
+
+# -----------------------------------
 # IMPROVED KEYWORD EXTRACTION
 # -----------------------------------
 
 def extract_keywords(text):
 
-    stop_words = {
-        "the", "and", "for", "with", "you", "your",
-        "are", "our", "will", "this", "that", "from",
-        "have", "has", "who", "what", "work", "working",
-        "ability", "good", "strong", "required", "role",
-        "skills", "experience", "knowledge", "using",
-        "their", "they", "them", "into", "such", "about",
-        "years", "year", "must", "can", "should", "would",
-        "is", "be", "as", "or", "it", "we", "i",
-        "a", "an", "to", "of", "in", "on", "at", "by"
-    }
-
     text = text.lower()
 
-    # Recognize common technical phrases
-    phrase_patterns = {
-        r"\bproblem[- ]solving\b": "problem_solving",
-        r"\bmachine learning\b": "machine_learning",
-        r"\bdata analysis\b": "data_analysis",
-        r"\brest apis?\b": "rest_api",
-        r"\bdata preprocessing\b": "data_preprocessing",
-        r"\bweb development\b": "web_development",
-        r"\bsoftware development\b": "software_development"
-    }
+    found_keywords = set()
 
-    for pattern, replacement in phrase_patterns.items():
-        text = re.sub(pattern, replacement, text)
+    for keyword, patterns in KEYWORD_PATTERNS.items():
 
-    words = re.findall(
-        r"\b[a-z][a-z0-9_+#.-]*\b",
-        text
-    )
+        for pattern in patterns:
 
-    return sorted({
-        word.strip(".,;:!?")
-        for word in words
-        if len(word.strip(".,;:!?")) > 2
-        and word.strip(".,;:!?") not in stop_words
-    })
+            if re.search(pattern, text, re.IGNORECASE):
+
+                found_keywords.add(keyword)
+                break
+
+    return found_keywords
 
 
 # -----------------------------------
@@ -105,16 +121,20 @@ if st.button("Analyze My Resume", type="primary"):
 
         try:
 
-            # Keyword matching
-            resume_words = set(extract_keywords(resume))
-            job_keywords = set(extract_keywords(job_description))
+            # -----------------------------------
+            # KEYWORD MATCHING
+            # -----------------------------------
+
+            resume_keywords = extract_keywords(resume)
+
+            job_keywords = extract_keywords(job_description)
 
             matched = sorted(
-                resume_words & job_keywords
+                resume_keywords & job_keywords
             )
 
             missing = sorted(
-                job_keywords - resume_words
+                job_keywords - resume_keywords
             )
 
             match_percentage = (
@@ -122,7 +142,10 @@ if st.button("Analyze My Resume", type="primary"):
                 if job_keywords else 0
             )
 
-            # Gemini AI connection
+            # -----------------------------------
+            # GEMINI AI CONNECTION
+            # -----------------------------------
+
             client = genai.Client(
                 api_key=st.secrets["GEMINI_API_KEY"]
             )
@@ -155,19 +178,17 @@ Important rules:
 - Do not recommend adding skills that the candidate has not learned.
 """
 
-            with st.spinner(
-                "AI is reviewing your resume..."
-            ):
+            with st.spinner("AI is reviewing your resume..."):
 
                 response = client.models.generate_content(
                     model="gemini-3.5-flash-lite",
                     contents=prompt
                 )
 
-            ai_analysis = response.text
+            ai_analysis = response.text or "No AI analysis was returned."
 
             # -----------------------------------
-            # DISPLAY KEYWORD MATCHING
+            # DISPLAY KEYWORD RESULTS
             # -----------------------------------
 
             st.divider()
@@ -175,34 +196,48 @@ Important rules:
             st.header("3. Job Keyword Matching")
 
             st.metric(
-                "Keyword coverage estimate",
+                "Technical keyword coverage estimate",
                 f"{match_percentage:.1f}%"
             )
 
             st.caption(
-                "This is a basic keyword-overlap estimate, "
-                "not an official ATS score."
+                "This is a dictionary-based keyword estimate, "
+                "not an official ATS score. Only recognized "
+                "keywords are included in the calculation."
             )
 
-            col1, col2 = st.columns(2)
+            if not job_keywords:
 
-            with col1:
-
-                st.success("Keywords found in resume")
-
-                st.write(
-                    ", ".join(matched)
-                    if matched else "None found"
+                st.info(
+                    "No supported technical keywords were found "
+                    "in this job description."
                 )
 
-            with col2:
-
-                st.warning("Keywords not found")
+            else:
 
                 st.write(
-                    ", ".join(missing)
-                    if missing else "None"
+                    f"Recognized job keywords: {len(job_keywords)}"
                 )
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    st.success("Keywords found in resume")
+
+                    st.write(
+                        ", ".join(matched)
+                        if matched else "None found"
+                    )
+
+                with col2:
+
+                    st.warning("Keywords not found")
+
+                    st.write(
+                        ", ".join(missing)
+                        if missing else "None"
+                    )
 
             # -----------------------------------
             # DISPLAY AI SUGGESTIONS
@@ -210,23 +245,25 @@ Important rules:
 
             st.divider()
 
-            st.header(
-                "4. AI Resume Improvement Suggestions"
-            )
+            st.header("4. AI Resume Improvement Suggestions")
 
             st.markdown(ai_analysis)
 
             # -----------------------------------
-            # DOWNLOADABLE REPORT
+            # DOWNLOAD REPORT
             # -----------------------------------
 
             report = f"""
 AI RESUME ASSISTANT
 ===================
 
-KEYWORD COVERAGE ESTIMATE: {match_percentage:.1f}%
+TECHNICAL KEYWORD COVERAGE ESTIMATE:
+{match_percentage:.1f}%
 
-KEYWORDS FOUND:
+RECOGNIZED JOB KEYWORDS:
+{", ".join(sorted(job_keywords)) if job_keywords else "None"}
+
+KEYWORDS FOUND IN RESUME:
 {", ".join(matched) if matched else "None"}
 
 KEYWORDS NOT FOUND:
@@ -239,6 +276,9 @@ AI RESUME ANALYSIS
 
 IMPORTANT:
 This report contains AI-generated suggestions.
+The keyword coverage is a dictionary-based estimate,
+not an official ATS score.
+
 Verify all recommendations before changing your resume.
 Never add skills or experience you do not possess.
 """
