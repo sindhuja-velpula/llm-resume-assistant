@@ -12,6 +12,11 @@ Built using Python, Streamlit, and Google's Gemini AI.
 - **Technical Keyword Matching:** Identify recognized technical skills found and missing in your resume.
 - **AI Resume Suggestions:** Receive recommendations to improve resume content and project descriptions.
 - **Downloadable Report:** Download your resume analysis as a text file.
+## 🌐 Live Demo
+
+Try the application here:
+
+[Open AI Resume Assistant](https://llm-resume-assistant-yhnluru9tmpt6rahxkbyjy.streamlit.app/)
 
 ## 🛠️ Technologies Used
 
