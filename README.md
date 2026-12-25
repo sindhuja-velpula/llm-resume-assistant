@@ -21,7 +21,7 @@ Try the application here:
 ## 📸 Application Screenshots
 
 ### Home Page
-![AI Resume Assistant Home Page](home-page.png)
+![AI Resume Assistant Home Page](home-page.png.png)
 
 ## 🛠️ Technologies Used
 
