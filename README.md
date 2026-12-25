@@ -18,6 +18,11 @@ Try the application here:
 
 [Open AI Resume Assistant](https://llm-resume-assistant-yhnluru9tmpt6rahxkbyjy.streamlit.app/)
 
+## 📸 Application Screenshots
+
+### Home Page
+![AI Resume Assistant Home Page](home-page.png)
+
 ## 🛠️ Technologies Used
 
 - Python
