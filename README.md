@@ -24,7 +24,7 @@ Try the application here:
 ![AI Resume Assistant Home Page](home-page.png.png)
 
 ### Analysis Results
-![AI Resume Assistant Analysis Results](analysis-results.webp)
+![AI Resume Assistant Analysis Results](analysis-results.webp.png)
 
 ## 🛠️ Technologies Used
 
